@@ -1,0 +1,112 @@
+MEDIA TRACKER - FRONTEND/BACKEND CONTRACT (FINAL)
+Paste this whole file into every backend prompt.
+
+=== 0. NOTE ===
+ChatGPT's file only contained a testing checklist and assumptions. The route/variable contract below comes from the original frontend prompt. Part B decides every open assumption.
+
+=== PART A. ALLOWED VALUES ===
+type:   movie | show | book | manga | anime
+status: planning | in_progress | completed | dropped
+score:  integer 1-10, or NULL (no score)
+role:   user | admin
+activity_log.action: login | register | rate | track | comment | delete | admin
+  login/register = auth events
+  rate    = score changed
+  track   = added to list, status changed, progress changed
+  comment = comment posted
+  delete  = untrack, media deleted, user deleted
+  admin   = role change, media added/edited
+  (Frontend change: admin_logs.html action dropdown must list all 7 values + "all".)
+details column always contains the media title or target username so feeds can show it.
+
+=== PART B. DECISIONS ON THE ASSUMPTIONS ===
+1. Admin search by email: YES. /admin/users?q= matches username OR email (LIKE).
+2. Unknown total_units: store NULL. Frontend shows "12 / ?" and never auto-completes when NULL.
+3. genre and description: optional (NULL allowed).
+4. title and type: required. Backend validates type against the allowed list.
+5. Movies: total_units = 1.
+6. Activity order: newest first (ORDER BY created_at DESC, id DESC), limit 50 for live feed.
+7. action=all: disables the action filter.
+8. Missing last_login: NULL in DB, JSON null, shown as "Never".
+9. Admin deletes a user: FK ON DELETE CASCADE for user_media and comments. activity_log.user_id is ON DELETE SET NULL so history stays; show username as "[deleted]".
+10. Media deleted: ON DELETE CASCADE for user_media and comments.
+11. Admin deleting or demoting themselves: BLOCKED with a flash error. Also block removing the last admin.
+12. Role change: effective immediately. admin_required checks the role in the database on every admin request, not only the session value.
+
+=== PART C. EXTRA BACKEND RULES (not in ChatGPT's list) ===
+- Passwords: werkzeug hash. Username 3-30 chars, password min 6 chars, email must contain "@".
+- Duplicate username/email on register: flash error, stay on the form.
+- Progress: never below 0, never above total_units when total_units is not NULL.
+- When progress reaches total_units, the SERVER sets status = completed (so it survives reload).
+- Score: empty or null clears it (stored as NULL).
+- On /track with an existing entry: update, do not insert twice (UNIQUE user_id + media_id).
+- Every query parameterized. Every write inserts an activity_log row.
+- Non-admin on /admin/*: HTTP 403. Not logged in: redirect to /login.
+
+=== PART D. PAGES AND TEMPLATE VARIABLES ===
+GET /                  home.html          top_rated=[{id,title,type,avg_score}]
+GET /register          register.html      POST fields: username, email, password, confirm_password
+GET /login             login.html         POST fields: identifier, password
+GET /logout            redirect /
+GET /browse            browse.html        media_list=[{id,title,type,genre,year,avg_score,rating_count}],
+                                          genres=[str], selected_q, selected_type, selected_genre, selected_sort
+                                          GET params: q, type, genre, sort (rating|newest|most_tracked)
+GET /media/<id>        media_detail.html  media={id,title,type,genre,year,total_units,description,avg_score,tracker_count},
+                                          status_counts={planning,in_progress,completed,dropped},
+                                          comments=[{username,score,text,created_at}],
+                                          my_entry=None | {status,progress,score}
+POST /media/<id>/track      fields: status, progress, score
+POST /media/<id>/untrack
+POST /media/<id>/comment    field: text
+GET /dashboard         dashboard.html     (login required; data comes from /api/stats/user)
+GET /my-list           my_list.html       entries=[{media_id,title,type,status,progress,total_units,score}]
+GET /profile/<username> profile.html      profile_user={username,created_at}, stats={tracked,completed,avg_score},
+                                          favorites=[{id,title,type,score}] (top 5), list_preview=[{id,title,type,status,score}],
+                                          is_own=bool
+POST /profile/password      fields: old_password, new_password
+GET /admin             admin_dashboard.html (data from /api/stats/admin and /api/activity)
+GET /admin/users       admin_users.html   users=[{id,username,email,role,created_at,items_tracked,last_login}], param q
+POST /admin/users/<id>/role      field: role
+POST /admin/users/<id>/delete
+GET /admin/media       admin_media.html   media_list=[{id,title,type,genre,year,total_units,description}], param type
+POST /admin/media/add            fields: title, type, genre, year, total_units, description
+POST /admin/media/<id>/edit      same fields
+POST /admin/media/<id>/delete
+GET /admin/logs        admin_logs.html    logs=[{username,action,details,created_at}], params: user, action, date
+
+All templates also get session.username, session.role, session.user_id.
+
+=== PART E. JSON ENDPOINTS ===
+GET /api/stats/public ->
+ {"total_users":0,"total_media":0,"total_ratings":0,"comments_today":0,
+  "recent":[{"username":"","title":"","score":0,"created_at":""}]}
+ recent = last 10 user_media rows with a score, newest first.
+GET /api/stats/user (login required) ->
+ {"tracked":0,"completed":0,"in_progress":0,"avg_score":0,"total_progress":0,
+  "by_type":{"movie":0,"show":0,"book":0,"manga":0,"anime":0},
+  "recent":[{"title":"","action":"","created_at":""}]}
+GET /api/stats/admin (admin) ->
+ {"total_users":0,"new_users_today":0,"total_entries":0,
+  "most_tracked":{"title":"","count":0},
+  "ratings_by_type":{"movie":0,"show":0,"book":0,"manga":0,"anime":0}}
+GET /api/activity (admin) ->
+ [{"username":"","action":"","details":"","created_at":""}]   (newest first, 50)
+POST /api/entry/<media_id>/progress   body {"delta":1}   -> {"progress":13,"status":"in_progress"}
+POST /api/entry/<media_id>/score      body {"score":8} or {"score":null} -> {"ok":true}
+POST /api/entry/<media_id>/remove     -> {"ok":true}
+Errors: JSON {"ok":false,"error":"message"} with a 4xx status.
+All counts are integers, never null (use 0). avg_score is a number rounded to 1 decimal, 0 if none.
+Dates are returned as strings "YYYY-MM-DD HH:MM:SS".
+
+=== PART F. TESTING CHECKLIST (keep ChatGPT's list; these are the 10 for the report) ===
+1  Register with a taken username        -> error shown
+2  Register with mismatched passwords    -> error shown
+3  Wrong password                        -> error shown
+4  Log in by username and by email       -> both work
+5  Track a media item                    -> row in user_media
+6  Update score, clear score             -> value / NULL in MySQL
+7  +1 progress to the last unit          -> status becomes completed, saved after reload
+8  Normal user opens /admin              -> 403
+9  Admin adds, edits, deletes media      -> changes in DB and in activity_log
+10 Live counter on Home                  -> updates within 3 seconds
+Plus: admin cannot delete or demote themselves.

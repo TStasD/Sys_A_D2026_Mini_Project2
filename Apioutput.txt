@@ -1,0 +1,120 @@
+
+http://127.0.0.1:5000/api/stats/public
+{
+  "comments_today": 2,
+  "recent": [
+    {
+      "created_at": "2026-12-14 19:35:44",
+      "score": 8,
+      "title": "Dune",
+      "username": "Test123"
+    },
+    {
+      "created_at": "2026-12-14 19:35:29",
+      "score": 7,
+      "title": "Berserk",
+      "username": "Test123"
+    },
+    {
+      "created_at": "2026-12-14 19:35:01",
+      "score": 6,
+      "title": "Omniscient Reader",
+      "username": "sofia_garcia"
+    },
+    {
+      "created_at": "2026-12-14 19:35:01",
+      "score": 5,
+      "title": "The Hobbit",
+      "username": "admin_alex"
+    },
+    {
+      "created_at": "2026-12-14 19:35:01",
+      "score": 9,
+      "title": "Project Hail Mary",
+      "username": "sofia_garcia"
+    },
+    {
+      "created_at": "2026-12-14 19:35:01",
+      "score": 6,
+      "title": "Frieren: Beyond Journey's End",
+      "username": "liam_patel"
+    },
+    {
+      "created_at": "2026-12-14 19:35:01",
+      "score": 10,
+      "title": "The Bear",
+      "username": "admin_alex"
+    },
+    {
+      "created_at": "2026-12-14 19:35:01",
+      "score": 9,
+      "title": "Dark",
+      "username": "noah_kim"
+    },
+    {
+      "created_at": "2026-12-14 19:35:01",
+      "score": 8,
+      "title": "Atomic Habits",
+      "username": "emma_wright"
+    },
+    {
+      "created_at": "2026-12-14 19:35:01",
+      "score": 6,
+      "title": "1984",
+      "username": "hana_sato"
+    }
+  ],
+  "total_media": 25,
+  "total_ratings": 34,
+  "total_users": 9
+}
+
+
+
+http://127.0.0.1:5000/api/stats/user
+{
+  "avg_score": 7.5,
+  "by_type": {
+    "anime": 0,
+    "book": 1,
+    "manga": 1,
+    "movie": 0,
+    "show": 0
+  },
+  "completed": 0,
+  "in_progress": 0,
+  "recent": [
+    {
+      "action": "track",
+      "created_at": "2026-12-14 19:35:44",
+      "title": "Dune"
+    },
+    {
+      "action": "track",
+      "created_at": "2026-12-14 19:35:29",
+      "title": "Berserk"
+    },
+    {
+      "action": "comment",
+      "created_at": "2026-12-14 19:07:26",
+      "title": "Attack on Titan"
+    },
+    {
+      "action": "login",
+      "created_at": "2026-12-14 19:04:59",
+      "title": "Test123"
+    },
+    {
+      "action": "login",
+      "created_at": "2026-12-14 18:52:54",
+      "title": "Test123"
+    },
+    {
+      "action": "register",
+      "created_at": "2026-12-14 18:52:15",
+      "title": "Test123"
+    }
+  ],
+  "total_progress": 5,
+  "tracked": 2
+}
